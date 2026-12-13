@@ -41,13 +41,16 @@ resource "aws_apigatewayv2_stage" "default" {
   }
 }
 
-# Integração privada com a aplicação no EKS: VPC Link → listener do NLB do
-# ambiente. Com stage $default o path chega inteiro; não há reescrita.
+# Integração privada com cada serviço no EKS: VPC Link → listener do NLB do
+# serviço no ambiente. Com stage $default o path chega inteiro; não há reescrita.
+# As rotas (repo postech-16soat-lambda) escolhem a integração pelo prefixo.
 resource "aws_apigatewayv2_integration" "app" {
+  for_each = aws_lb_listener.app
+
   api_id             = aws_apigatewayv2_api.this.id
   integration_type   = "HTTP_PROXY"
   integration_method = "ANY"
-  integration_uri    = aws_lb_listener.app.arn
+  integration_uri    = each.value.arn
   connection_type    = "VPC_LINK"
   connection_id      = local.shared["apigateway-vpc-link-id"]
 
@@ -56,4 +59,9 @@ resource "aws_apigatewayv2_integration" "app" {
   request_parameters = {
     "overwrite:header.X-Correlation-Id" = "$context.requestId"
   }
+}
+
+moved {
+  from = aws_apigatewayv2_integration.app
+  to   = aws_apigatewayv2_integration.app["os-service"]
 }

@@ -20,14 +20,16 @@ variable "project_name" {
   default     = "tech-challenge"
 }
 
-# P7: porta fixa do Service NodePort da aplicação em cada namespace.
-# O manifest da aplicação (repo postech-16soat-app) precisa usar a mesma porta.
+# P7: porta fixa do Service NodePort de cada serviço em cada namespace.
+# Fase 4: um listener do NLB por serviço. Os manifests k8s/ de cada repo de
+# serviço precisam usar a mesma porta.
 variable "node_ports" {
-  description = "NodePort do Service da aplicação por ambiente"
-  type        = map(number)
+  description = "NodePort do Service de cada microsserviço, por ambiente"
+  type        = map(map(number))
   default = {
-    prod    = 30080
-    homolog = 30081
+    os-service        = { prod = 30080, homolog = 30081 }
+    billing-service   = { prod = 30082, homolog = 30083 }
+    execution-service = { prod = 30084, homolog = 30085 }
   }
 }
 
